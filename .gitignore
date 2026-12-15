@@ -1,0 +1,6 @@
+# login session + scraped student data: never commit
+data/
+.venv/
+__pycache__/
+.pytest_cache/
+cookie.txt

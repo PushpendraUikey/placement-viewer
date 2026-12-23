@@ -5,17 +5,16 @@ What the blog states is kept apart from what is worked out here:
   - likely companies    worked out (the blog never says who hired whom)
 """
 import json
-import os
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
 
 from .companies import DISPLAY, display_name, keys_for
 from .fetch import load_raw
-from .files import FILES, load_index, read_rows, tokens_in
+from .files import FILES, have, load_index, path_of, read_rows, tokens_in
 from .parse import (ROLL_RE, clean_title, cpi_in, day_in, deadline_in, job_in, jobs_in, kind_of,
                     lines_of, roster, stage_in, status_in)
-from .session import DATA
+from .session import DATA, write_private
 
 DERIVED = DATA / "derived.json"
 LIST_KINDS = {"shortlist", "test", "gd", "interview"}
@@ -23,15 +22,19 @@ STAGES = ["listed", "test", "assignment", "gd", "interview"]  # earliest to late
 
 
 def cached_rows(token: str, entry: dict) -> list | None:
-    """read_rows(), remembered on disk because PDFs are slow to parse."""
+    """read_rows(), remembered on disk because PDFs are slow to parse. The memory
+    is dropped when it is damaged or older than the file it came from."""
     path = FILES / f"{token}.rows.json"
-    if path.exists():
-        return json.loads(path.read_text())
+    if path.exists() and path.stat().st_mtime >= path_of(token, entry).stat().st_mtime:
+        try:
+            return json.loads(path.read_text())
+        except ValueError:
+            pass
     try:
         rows = read_rows(token, entry)
     except Exception:  # a damaged or unusual file must not stop the build
         rows = None
-    path.write_text(json.dumps(rows, ensure_ascii=False))
+    write_private(path, json.dumps(rows, ensure_ascii=False))
     return rows
 
 
@@ -206,9 +209,9 @@ def build() -> dict:
         events += [(p, e, "post") for e in roster(rows, stage, status)]
         for t in tokens_in(p["content"]):
             entry = index.get(t)
-            if not entry or entry["status"] != "ok":
+            if not have(t, entry):
                 issues.append({"post": pid, "kind": "missing file", "text":
-                               f"A linked file could not be downloaded ({entry['status'] if entry else 'not fetched yet'})."})
+                               f"A linked file could not be downloaded ({entry['status'] if entry and entry['status'] != 'ok' else 'not fetched yet'})."})
                 continue
             frows = cached_rows(t, entry)
             got = roster([{"cells": r, "text": " | ".join(x for x in r if x)} for r in frows or []],
@@ -330,11 +333,7 @@ def build() -> dict:
                                  key=lambda k: out_companies[k]["name"].lower())} for d in all_days]
     data = {"built": datetime.now().isoformat(timespec="seconds"), "posts": posts,
             "companies": out_companies, "students": out_students, "days": days, "issues": issues}
-    tmp = DERIVED.with_suffix(".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, DERIVED)
+    write_private(DERIVED, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     return data
 
 

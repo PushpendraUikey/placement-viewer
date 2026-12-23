@@ -4,6 +4,7 @@
 
 let D = null;                      // the dataset from /api/data
 let postById = new Map();
+let N = null;                      // what the last sync with news changed, from /api/changes
 const view = document.getElementById("view");
 const tip = document.getElementById("tip");
 
@@ -29,7 +30,8 @@ const STAGE_ORDER = Object.keys(STAGE);
 const KIND = { selection: "Selections", shortlist: "Shortlists", jaf: "JAF opened", jaf_update: "JAF updates", walkin: "Walk-ins", test: "Tests",
   gd: "Group discussions", interview: "Interview updates", schedule: "Day lists and floor plans", ppt: "Pre-placement talks", notice: "Notices" };
 
-const dayKey = d => d.split(".").reduce((a, x, i) => a + Number(x) / (i ? 10 : 1), 0);
+const dayName = d => d ? "Day " + d : "Day not given";  // some lists do not say which day they are for
+const dayKey = d => !d ? 98 : d.split(".").reduce((a, x, i) => a + Number(x) / (i ? 10 : 1), 0);
 const cname = k => D.companies[k] ? D.companies[k].name : k;
 const alsoShort = c => c.both ? ` (${fmt(c.both)} also shortlisted)` : "";
 const companyLink = k => h("a", { href: "#/company/" + encodeURIComponent(k) }, cname(k));
@@ -44,7 +46,7 @@ const joinNodes = (nodes, sep = ", ") => nodes.flatMap((n, i) => i ? [sep, n] : 
 const interviewed = s => s.events.some(e => e.stage === "interview");
 
 function statusChip(s) {
-  return isSel(s) ? h("span", { class: "chip yes" }, "Selected, Day " + s.selected.map(x => x.day).join(" and "))
+  return isSel(s) ? h("span", { class: "chip yes" }, "Selected, " + (s.selected[0].day ? "Day " + s.selected.map(x => x.day).join(" and ") : "day not given"))
                   : h("span", { class: "chip" }, "Not on a selection list");
 }
 
@@ -138,7 +140,7 @@ function overview() {
   const firms = Object.values(D.companies);
   const last = D.posts[D.posts.length - 1];
 
-  const byDay = D.days.filter(d => d.selected.length).map(d => ({ label: d.day, value: d.first, tip: `Day ${d.day}: ${plural(d.first, "student")}` }));
+  const byDay = D.days.filter(d => d.selected.length).map(d => ({ label: d.day || "?", value: d.first, tip: `${dayName(d.day)}: ${plural(d.first, "student")}` }));
   const progs = ["B.Tech / DD", "Master's", "M.Sc", "PhD"].map(p => {
     const g = intv.filter(([, s]) => s.programme === p);
     return { p, n: g.length, y: g.filter(([, s]) => isSel(s)).length };
@@ -167,7 +169,7 @@ function overview() {
       h("a", { class: "tile", href: "#/companies?show=interview" }, h("b", {}, fmt(firms.filter(c => c.interview + c.waitlist).length)), h("span", {}, "companies with a readable interview list"))),
     h("div", { class: "grid" },
       panel("Students selected, by placement day", "Each student is counted once, on the first day they were listed for.",
-        columns(byDay, "Placement day (2.1 is Day 2, slot 1)"), ["Day", "Students"], byDay.map(x => [x.label, x.value])),
+        columns(byDay, "Placement day (2.1 is Day 2, slot 1)" + (D.days.some(d => !d.day) ? "; ? is a list that gives no day" : "")), ["Day", "Students"], byDay.map(x => [x.label, x.value])),
       panel("Selection share by number of interview shortlists", "Share of students selected, by how many companies shortlisted them for interview.",
         columns(buckets.map(b => ({ label: b.label, value: b.pct, text: b.pct + "%", tip: `${b.label} shortlist(s): ${b.y} of ${b.n} students selected` })), "Companies that shortlisted the student"),
         ["Companies", "Students", "Selected", "Share"], buckets.map(b => [b.label, b.n, b.y, b.pct + "%"])),
@@ -265,7 +267,7 @@ function student(roll) {
     h("section", { class: "panel" },
       h("p", { class: "verdict", style: { color: "var(--ink)" } }, statusChip(s)),
       isSel(s) ? [
-        s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the Day ${x.day} ${x.final ? "final" : "interim"} selections on ${when(x.date)}. `, postLink(x.post))),
+        s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the ${x.day ? `Day ${x.day} ` : ""}${x.final ? "final" : "interim"} selections on ${when(x.date)}${x.day ? "" : ", which do not say for which day"}. `, postLink(x.post))),
         h("p", {}, "Company: ", likelyCell(s, true), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.",
           s.likely.some(dayIsGuess) && " “Estimated day” means the blog never gave that company’s interview day, so it was guessed from when its lists were posted, give or take a day.")]
         : h("p", {}, "No selection list on the blog names this student so far.")),
@@ -338,14 +340,14 @@ function company(key) {
 }
 
 function days(which) {
-  const d = D.days.find(x => x.day === which) || D.days[0];
+  const d = D.days.find(x => (x.day || "none") === which) || D.days[0];
   if (!d) return [h("h1", {}, "Days"), h("p", {}, "No selection lists have been posted yet.")];
-  return [h("h1", {}, `Day ${d.day}`),
+  return [h("h1", {}, dayName(d.day)),
     h("p", { class: "muted" }, d.selected.length
-      ? `${plural(d.selected.length, "student")} on the Day ${d.day} selection lists, including later extensions.`
+      ? `${plural(d.selected.length, "student")} on the ${d.day ? `Day ${d.day} selection lists, including later extensions` : "selection lists that do not give a day, and on no other"}.`
       : `No Day ${d.day} selection list has been posted yet.`),
-    h("div", { class: "daypick" }, D.days.map(x => h("a", { href: "#/days/" + x.day, "aria-current": x === d ? "page" : null }, "Day " + x.day))),
-    h("section", { class: "panel" }, h("h2", {}, `Companies interviewing: ${d.companies.length || "not posted"}`),
+    h("div", { class: "daypick" }, D.days.map(x => h("a", { href: "#/days/" + (x.day || "none"), "aria-current": x === d ? "page" : null }, dayName(x.day)))),
+    d.day && h("section", { class: "panel" }, h("h2", {}, `Companies interviewing: ${d.companies.length || "not posted"}`),
       d.companies.length ? h("p", { style: { color: "var(--ink)", maxWidth: "none" } }, joinNodes(d.companies.map(companyLink), " · "))
                          : h("p", {}, "The blog has no day list or floor plan for this day.")),
     d.selected.length > 0 && table(studentCols(), d.selected, 1)];
@@ -399,6 +401,41 @@ function notes() {
       { t: "What happened", cell: i => i.text, sort: i => i.kind }, { t: "Source", cell: i => postLink(i.post) }], D.issues, 1)];
 }
 
+const FACT = { days: "Interview day", deadline: "JAF deadline", cpi: "CPI cutoff" };
+
+function whatsNew() {
+  const title = h("h1", {}, "What’s new");
+  if (!N) return [title, h("p", {}, "Nothing to compare yet. This page fills in the first time a sync finds something new.")];
+  const has = l => l.filter(x => D.students[x.roll]);
+  const people = l => l.map(r => D.students[r] ? h("span", {}, h("span", { class: "roll" }, r), " ", studentLink(r)) : r);
+  const firm = k => D.companies[k] ? companyLink(k) : k;
+  const section = (t, n, ...body) => n > 0 && h("section", {}, h("h2", { style: { marginTop: "26px" } }, `${t}: ${fmt(n)}`), body);
+  const text = v => (Array.isArray(v) ? v.join(", ") : v) || "not mentioned";
+  const lists = [...N.lists].sort((a, b) => STAGE_ORDER.indexOf(b.stage) - STAGE_ORDER.indexOf(a.stage) || cname(a.company).localeCompare(cname(b.company)));
+  const picked = has(N.selected), postsOf = ids => D.posts.filter(p => ids.includes(p.id)).reverse();
+  return [title,
+    h("p", { class: "muted" }, `Found on ${when(N.found)}, compared with the data that ended at ${when(N.since)}.`),
+    section("Newly on a selection list", picked.length, table([
+      { t: "Roll number", cell: x => h("span", { class: "roll" }, x.roll), sort: x => x.roll },
+      { t: "Name", cell: x => studentLink(x.roll), sort: x => D.students[x.roll].name.toLowerCase() },
+      { t: "Day", cell: x => dayName(x.day), sort: x => dayKey(x.day) },
+      { t: "Company (inferred)", cell: x => likelyCell(D.students[x.roll]) }], picked, 2)),
+    section("No longer on a selection list", N.unselected.length, h("ul", {}, N.unselected.map(x => h("li", {}, people([x.roll]), `, ${dayName(x.day)}`)))),
+    section("New companies", N.companies_new.length, h("p", { style: { maxWidth: "none" } }, joinNodes(N.companies_new.map(firm), " · "))),
+    section("Lists that changed", lists.length, lists.map(x => h("details", { class: "post" },
+      h("summary", {}, h("b", {}, firm(x.company), `, ${STAGE[x.stage].toLowerCase()} ${x.status}`), x.new && h("span", { class: "chip yes" }, "New list"),
+        h("span", { class: "muted small" }, [x.added.length && `${x.added.length} added`, x.removed.length && `${x.removed.length} removed`].filter(Boolean).join(", "))),
+      h("div", { class: "body" }, [["Added", x.added], ["Removed", x.removed]].map(([t, l]) => l.length > 0 && [h("b", {}, t),
+        h("ul", { class: "namelist" }, people(l).map(p => h("li", {}, p)))]))))),
+    section("Company details that changed", N.facts.length, table([
+      { t: "Company", cell: x => firm(x.company), sort: x => cname(x.company).toLowerCase() },
+      { t: "Detail", cell: x => FACT[x.fact], sort: x => x.fact },
+      { t: "Before", cell: x => text(x.before) }, { t: "Now", cell: x => text(x.after) }], N.facts, 0)),
+    section("New posts", N.posts_new.length, postList(postsOf(N.posts_new))),
+    section("Edited posts", N.posts_edited.length, postList(postsOf(N.posts_edited))),
+    section("Removed posts", N.posts_removed.length, h("ul", {}, N.posts_removed.map(p => h("li", {}, `${p.title}, posted ${day(p.date)}`))))];
+}
+
 // ----------------------------------------------------------------- routing
 
 function route() {
@@ -408,7 +445,7 @@ function route() {
   const [page, arg] = path.split("/").map(decodeURIComponent);
   const params = new URLSearchParams(query || "");
   remember(page);
-  const pages = { "": overview, students, companies, posts, notes, days: () => days(arg), student: () => student((arg || "").toUpperCase()), company: () => company(arg) };
+  const pages = { "": overview, students, companies, posts, notes, new: whatsNew, days: () => days(arg), student: () => student((arg || "").toUpperCase()), company: () => company(arg) };
   view.replaceChildren(...(pages[page] || overview)(params).flat(Infinity).filter(Boolean));
   const tab = { student: "students", company: "companies" }[page] || page;
   for (const a of document.querySelectorAll("#nav a"))
@@ -428,7 +465,7 @@ const button = (text, onclick) => h("button", { type: "button", onclick }, text)
 /** Show a message under the header, optionally with a button or link. */
 function say(...parts) {
   banner.hidden = false;
-  banner.replaceChildren(...parts);
+  banner.replaceChildren(...parts.filter(Boolean));
 }
 
 async function getJson(url, options) {
@@ -458,7 +495,7 @@ async function poll() {
   if (s.running) { say(s.step); setTimeout(poll, 1000); }
   else if (s.need_login) say(s.error + " ", button("Sign in with IITB SSO", () => startSync(true)));
   else if (s.error) say("Sync failed. " + s.error + " ", button("Try again", () => startSync()));
-  else if (s.result && await load()) say(syncSummary(s.result));
+  else if (s.result && await load()) say(syncSummary(s.result), s.result.changed && h("a", { href: "#/new" }, " See what changed"));
 }
 
 function syncSummary(r) {
@@ -489,6 +526,7 @@ async function load() {
     return true;
   }
   D = d;
+  N = await getJson("/api/changes").then(c => c.empty ? null : c, () => null);
   postById = new Map(D.posts.map(p => [p.id, p]));
   document.getElementById("synced").textContent = "Updated " + when(D.built);
   route();

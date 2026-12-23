@@ -12,6 +12,7 @@ It runs on your own computer and is not meant to be hosted.
 - Lists every shortlist and waitlist for each student
 - Lists roles, CPI cutoff and shortlists for each company
 - Shows selections and companies for each placement day
+- Shows what changed at the last sync
 - Searches all blog posts
 - Reports problems found in the posts
 
@@ -33,6 +34,7 @@ placement/
   companies.py   merges company name spellings
   parse.py       reads one post
   build.py       combines everything into statistics
+  changes.py     compares the data before and after a sync
   app.py         local web server
   static/        web pages
 tests/           focused tests

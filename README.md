@@ -111,6 +111,7 @@ Rebuild the statistics after editing the code:
 
 - Selection posts never name the company
 - The company shown is inferred from the day and the interview lists
+- Some interview days are estimated from when lists were posted
 - These inferences are not checked against real offers
 - A missing selection does not prove a student is unplaced
 - Scanned lists cannot be read

@@ -48,12 +48,16 @@ function statusChip(s) {
                   : h("span", { class: "chip" }, "Not on a selection list");
 }
 
+/** No day list names this company, so its interview day is a guess from when its lists were posted. */
+const dayIsGuess = k => !D.companies[k].days.length;
+const guessMark = k => dayIsGuess(k) && h("span", { class: "muted" }, " (estimated day)");
+
 /** The inferred employer, always worded as an inference. */
 function likelyCell(s) {
   if (!isSel(s)) return "–";
   if (!s.likely.length) return h("span", { class: "muted" }, "Cannot tell");
   const shown = s.likely.slice(0, 3);
-  return h("span", {}, s.likely.length === 1 ? "Only match: " : "One of ", joinNodes(shown.map(companyLink)),
+  return h("span", {}, s.likely.length === 1 ? "Only match: " : "One of ", joinNodes(shown.map(k => h("span", {}, companyLink(k), guessMark(k)))),
     s.likely.length > 3 ? ` and ${s.likely.length - 3} more` : "");
 }
 
@@ -256,7 +260,8 @@ function student(roll) {
       h("p", { class: "verdict", style: { color: "var(--ink)" } }, statusChip(s)),
       isSel(s) ? [
         s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the Day ${x.day} selections on ${when(x.date)}. `, postLink(x.post))),
-        h("p", {}, "Company: ", likelyCell(s), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.")]
+        h("p", {}, "Company: ", likelyCell(s), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.",
+          s.likely.some(dayIsGuess) && " “Estimated day” means the blog never gave that company’s interview day, so it was guessed from when its lists were posted, give or take a day.")]
         : h("p", {}, "No selection list on the blog names this student so far.")),
     h("h2", {}, `Interview lists: ${plural(nc(ints), "company", "companies")}`),
     ints.length ? table(cols, ints, 0) : h("p", { class: "muted" }, "None."),
@@ -309,11 +314,12 @@ function company(key) {
     h("p", {}, h("a", { href: "#/companies" }, "← Companies")),
     h("h1", {}, c.name),
     c.variants.length > 1 && h("p", { class: "muted small" }, "Also written as: " + c.variants.filter(v => v !== c.name).join("; ")),
-    h("dl", { class: "facts" }, fact("Interview day", c.days.map(d => "Day " + d).join(", ") || "Not posted"), fact("JAF opened", day(c.jaf)),
+    h("dl", { class: "facts" }, fact("Interview day", c.days.map(d => "Day " + d).join(", ") || (c.likely_any ? "Not posted, estimated" : "Not posted")), fact("JAF opened", day(c.jaf)),
       fact("CPI cutoff", c.cpi || "Not mentioned"), fact("Interview shortlist", fmt(c.interview)), fact("Interview waitlist", fmt(c.waitlist) + alsoShort(c)), fact("Test list", fmt(c.test))),
     c.jobs.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Roles"), h("ul", {}, c.jobs.map(j => h("li", {}, (j.code ? `Job ${j.code}: ` : "") + j.role)))),
     sole.length + some.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Who may have been selected here"),
-      h("p", {}, "Worked out, not stated by the blog: students selected for a day this company interviewed, who were on its interview list."),
+      h("p", {}, "Worked out, not stated by the blog: students selected for a day this company interviewed, who were on its interview list.",
+        dayIsGuess(key) && " Its interview day was never posted, so it is estimated from when its lists were posted, give or take a day."),
       sole.length > 0 && [h("h2", {}, `Only this company fits: ${sole.length}`), names(sole)],
       some.length > 0 && h("details", { style: { marginTop: "14px" } }, h("summary", {}, `This is one of several that fit: ${some.length}`), names(some))),
     order.map(([g, set]) => {
@@ -375,7 +381,7 @@ function notes() {
   return [h("h1", {}, "Data notes"),
     h("section", { class: "panel" }, h("h2", {}, "How to read the numbers"), h("div", { style: { marginTop: "10px" } },
       li("Selected", "is stated by the blog, in its Interim and Final Selections posts."),
-      li("Company", `is inferred, because those posts never name it. Of ${sel.length} selected students, exactly one company fits for ${n(x => x === 1)}, several fit for ${n(x => x > 1)}, and none fits for ${n(x => x === 0)}. Even a single match can be wrong, for example after a walk-in that was never posted. These guesses have not been checked against real offers.`),
+      li("Company", `is inferred, because those posts never name it. Of ${sel.length} selected students, exactly one company fits for ${n(x => x === 1)}, several fit for ${n(x => x > 1)}, and none fits for ${n(x => x === 0)}. For ${sel.filter(s => s.likely.length === 1 && dayIsGuess(s.likely[0])).length} of the single matches, the company’s interview day is itself an estimate. Even a single match can be wrong, for example after a walk-in that was never posted. These guesses have not been checked against real offers.`),
       li("Not on a selection list", "is not the same as unplaced. Pre-placement offers, opting out and late results are not visible here. Students who never appeared on any list are missing entirely."),
       li("Interview day", "comes from day lists and floor plans. For companies in neither, the inference uses the dates of their interview lists, give or take a day."),
       li("Unlabelled shortlists", "posted after interviews began are counted as interview shortlists."),

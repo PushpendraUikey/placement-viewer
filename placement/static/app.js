@@ -181,7 +181,7 @@ function overview() {
 
 function lookup() {
   const hits = h("div", { class: "hits", hidden: true });
-  const input = h("input", { id: "find", type: "search", autocomplete: "off", placeholder: "23B0001 or a name", oninput: draw,
+  const input = h("input", { id: "find", type: "search", autocomplete: "off", placeholder: "23B9991 or a name", oninput: draw,
     onkeydown: e => { const a = hits.querySelector("a"); if (e.key === "Enter" && a) location.hash = a.getAttribute("href"); } });
   function draw() {
     const q = input.value.trim().toLowerCase();
@@ -224,7 +224,7 @@ function students(params) {
       { t: "Interview lists", num: true, cell: r => String(n(r, "interview")), sort: r => n(r, "interview") }], rows, 0));
   };
   const bar = filterBar(params, [
-    { key: "q", label: "Roll number or name", hint: "23B0001 or a name" },
+    { key: "q", label: "Roll number or name", hint: "23B9991 or a name" },
     { key: "status", label: "Status", options: [["", "All"], ["yes", "Selected"], ["no", "Not on a selection list"]] },
     { key: "stage", label: "Was on a list for", options: [["", "Any stage"], ["interview", "Interview"], ["gd", "Group discussion"], ["test", "Test"]] },
     { key: "prog", label: "Programme", options: [["", "All"], ...["B.Tech / DD", "Master's", "M.Sc", "PhD"].map(x => [x, x])] },

@@ -14,25 +14,25 @@ def read(html, stage="interview", status="shortlist"):
 
 
 def test_name_and_roll_columns_in_either_order():
-    a = read(table(["Roll No", "Name"], ["23b0001", "Asha Rao"]))
-    b = read(table(["Name", "Roll No"], ["Asha Rao", "23B0001"]))
-    assert a == b == [("23B0001", "Asha Rao", "shortlist")]
+    a = read(table(["Roll No", "Name"], ["23b9991", "Asha Rao"]))
+    b = read(table(["Name", "Roll No"], ["Asha Rao", "23B9991"]))
+    assert a == b == [("23B9991", "Asha Rao", "shortlist")]
 
 
 def test_headings_switch_between_shortlist_and_waitlist_and_jobs():
-    html = ("<p>Job Code 1: Analyst</p><p>Interview Shortlist:</p>" + table(["Roll", "Name"], ["23B0001", "Asha Rao"]) +
-            "<p>Interview Waitlist 1:</p>" + table(["Roll", "Name"], ["23B0002", "Ben Roy"]) +
-            "<p>Job Code 2: Engineer</p>" + table(["Roll", "Name"], ["23B0003", "Cara Sen"]))
+    html = ("<p>Job Code 1: Analyst</p><p>Interview Shortlist:</p>" + table(["Roll", "Name"], ["23B9991", "Asha Rao"]) +
+            "<p>Interview Waitlist 1:</p>" + table(["Roll", "Name"], ["23B9992", "Ben Roy"]) +
+            "<p>Job Code 2: Engineer</p>" + table(["Roll", "Name"], ["23B9993", "Cara Sen"]))
     got = roster(lines_of(html), "interview", "shortlist")
     assert [(e.roll, e.status, e.jobs) for e in got] == [
-        ("23B0001", "shortlist", [("1", "Analyst")]),
-        ("23B0002", "waitlist", [("1", "Analyst")]),
-        ("23B0003", "shortlist", [("2", "Engineer")])]
+        ("23B9991", "shortlist", [("1", "Analyst")]),
+        ("23B9992", "waitlist", [("1", "Analyst")]),
+        ("23B9993", "shortlist", [("2", "Engineer")])]
 
 
 def test_roll_number_formats():
-    html = table(["Roll", "Name"], ["214100008", "Old Style"], ["21D070058", "Dual Degree"], ["22D0964", "Phd Student"])
-    assert [r for r, _, _ in read(html)] == ["214100008", "21D070058", "22D0964"]
+    html = table(["Roll", "Name"], ["214109996", "Old Style"], ["21D079995", "Dual Degree"], ["22D9994", "Phd Student"])
+    assert [r for r, _, _ in read(html)] == ["214109996", "21D079995", "22D9994"]
 
 
 def test_damaged_roll_is_kept_for_matching_by_name():
@@ -41,7 +41,7 @@ def test_damaged_roll_is_kept_for_matching_by_name():
 
 
 def test_examples_and_phone_numbers_are_not_students():
-    assert read("<p>Examples:</p><p>23B0001</p>") == []
+    assert read("<p>Examples:</p><p>23B9991</p>") == []
     assert read("<p>Call 9876543210 for help</p>") == []
 
 
@@ -93,4 +93,4 @@ def test_likely_companies_need_both_the_day_and_the_list():
 
 
 def test_programme():
-    assert [programme(r) for r in ("23B0001", "25M0001", "25N0001", "214100008", "21D070058")] == ["B.Tech / DD", "Master's", "M.Sc", "PhD", "B.Tech / DD"]
+    assert [programme(r) for r in ("23B9991", "25M0001", "25N0001", "214109996", "21D079995")] == ["B.Tech / DD", "Master's", "M.Sc", "PhD", "B.Tech / DD"]

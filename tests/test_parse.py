@@ -30,6 +30,15 @@ def test_headings_switch_between_shortlist_and_waitlist_and_jobs():
         ("23B9993", "shortlist", [("2", "Engineer")])]
 
 
+def test_a_remark_after_a_list_does_not_carry_its_job_into_the_next_list():
+    html = ("<p>Job Code 1: Analyst</p>" + table(["Roll", "Name"], ["23B9991", "Asha Rao"]) +
+            "<p>The Shortlisted Candidates are requested to apply on the portal.</p>"
+            "<p>Job Code 2: Engineer</p><p>Job Code 3: Tester</p><p>Interview Shortlist:</p>" +
+            table(["Roll", "Name"], ["23B9992", "Ben Roy"]))
+    got = roster(lines_of(html), "interview", "shortlist")
+    assert [(e.roll, [code for code, _ in e.jobs]) for e in got] == [("23B9991", ["1"]), ("23B9992", ["2", "3"])]
+
+
 def test_roll_number_formats():
     html = table(["Roll", "Name"], ["214109996", "Old Style"], ["21D079995", "Dual Degree"], ["22D9994", "Phd Student"])
     assert [r for r, _, _ in read(html)] == ["214109996", "21D079995", "22D9994"]

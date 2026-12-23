@@ -170,6 +170,7 @@ def roster(rows: list[dict], stage: str, status: str) -> list[Entry]:
     header, jobs, skip = None, [], False
     cur_stage, cur_status = stage, status
     last_was_student = False
+    jobs_used = False  # has a student been listed since the last job line?
     for row in rows:
         cells = row.get("cells") or [row["text"]]
         rolls = [(i, m.group().upper()) for i, c in enumerate(cells) for m in ROLL_RE.finditer(c)]
@@ -178,7 +179,7 @@ def roster(rows: list[dict], stage: str, status: str) -> list[Entry]:
         if rolls and not is_table and len(ROLL_RE.sub("", cells[0])) > 70 and len(rolls) < 3:
             continue
         if rolls:
-            last_was_student = True
+            last_was_student = jobs_used = True
             if skip:
                 continue
             for i, roll in rolls:
@@ -203,12 +204,13 @@ def roster(rows: list[dict], stage: str, status: str) -> list[Entry]:
         skip = bool(re.match(r"examples?\b|e\.g", text, re.I))
         found = job_in(text)
         if found:
-            # consecutive job lines accumulate; one after a list starts afresh
-            jobs = [found] if last_was_student else [j for j in jobs if j[0] != found[0]] + [found]
+            # consecutive job lines accumulate; one after a list starts afresh,
+            # even with a remark or a "Shortlist" heading in between
+            jobs = [found] if jobs_used else [j for j in jobs if j[0] != found[0]] + [found]
             if last_was_student:
                 cur_status = status  # a new role starts again with its shortlist
             header = None
-            last_was_student = False
+            last_was_student = jobs_used = False
         if status_in(text):
             cur_status = status_in(text)
             header, last_was_student = None, False

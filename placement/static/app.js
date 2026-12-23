@@ -412,41 +412,80 @@ function route() {
 
 const banner = document.getElementById("banner"), syncBtn = document.getElementById("sync");
 
+const button = (text, onclick) => h("button", { type: "button", onclick }, text);
+
+/** Show a message under the header, optionally with a button or link. */
+function say(...parts) {
+  banner.hidden = false;
+  banner.replaceChildren(...parts);
+}
+
+async function getJson(url, options) {
+  const r = await fetch(url, options);
+  if (!r.ok && r.status !== 409) throw new Error(`the server answered ${r.status}`);  // 409: a sync is already running
+  return r.json();
+}
+
 async function startSync(login = false) {
-  await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ login }) });
+  syncBtn.disabled = true;
+  say("Starting…");
+  try {
+    await getJson("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ login }) });
+  } catch (e) {
+    syncBtn.disabled = false;
+    say(`Sync could not start: ${e.message}. Check that the local server is running. `, button("Try again", () => startSync(login)));
+    return;
+  }
   poll();
 }
 
 async function poll() {
   let s;
-  try { s = await (await fetch("/api/status")).json(); }
-  catch { banner.hidden = false; banner.textContent = "The local server is not running. Start it again to sync."; syncBtn.disabled = false; return; }
+  try { s = await getJson("/api/status"); }
+  catch { syncBtn.disabled = false; say("The local server is not answering. Start it again, then ", button("check again", poll)); return; }
   syncBtn.disabled = s.running;
-  if (s.running) { banner.hidden = false; banner.textContent = s.step; setTimeout(poll, 1000); return; }
-  if (s.need_login) {
-    banner.hidden = false;
-    banner.replaceChildren(s.error + " ", h("button", { type: "button", onclick: () => startSync(true) }, "Sign in with IITB SSO"));
-  } else if (s.error) { banner.hidden = false; banner.textContent = "Sync failed. " + s.error; }
-  else if (s.result) {
-    await load();
-    banner.hidden = false;
-    banner.textContent = s.result.new || s.result.edited ? `Synced: ${plural(s.result.new, "new post")}, ${s.result.edited} edited.` : "Synced. Nothing new on the blog.";
-  }
+  if (s.running) { say(s.step); setTimeout(poll, 1000); }
+  else if (s.need_login) say(s.error + " ", button("Sign in with IITB SSO", () => startSync(true)));
+  else if (s.error) say("Sync failed. " + s.error + " ", button("Try again", () => startSync()));
+  else if (s.result && await load()) say(syncSummary(s.result));
 }
 
+function syncSummary(r) {
+  const news = [r.new && plural(r.new, "new post"), r.edited && `${r.edited} edited`, r.removed && `${r.removed} removed`].filter(Boolean);
+  const f = r.files || {};
+  return (news.length ? `Synced: ${news.join(", ")}.` : "Synced. Nothing new on the blog.") +
+    (f.new_failed ? ` ${plural(f.new_failed, "linked file")} could not be downloaded; see Data notes.` : "");
+}
+
+/** Fetch the dataset and draw it. On failure the page already shown stays. */
 async function load() {
-  const d = await (await fetch("/api/data")).json();
+  let d;
+  try {
+    d = await getJson("/api/data");
+    if (!d.empty && !Array.isArray(d.posts)) throw new Error("the saved data is damaged");
+  } catch (e) {
+    const parts = [`The data could not be loaded: ${e.message}. `, button("Try again", async () => { if (await load()) banner.hidden = true; })];
+    if (D) say(...parts); else view.replaceChildren(h("h1", {}, "Something went wrong"), h("p", {}, ...parts));
+    return false;
+  }
   if (d.empty) {
     view.replaceChildren(h("h1", {}, "No data yet"), h("p", {}, "Sign in once to download the placement blog. A browser window opens for the IITB login and closes by itself."),
-      h("button", { type: "button", onclick: () => startSync(true) }, "Sign in and download"));
-    return;
+      button("Sign in and download", () => startSync(true)));
+    return false;
+  }
+  if (!d.posts.length) {
+    view.replaceChildren(h("h1", {}, "No posts yet"), h("p", {}, "The last sync found no posts on the placement blog. Press Sync to look again."));
+    return true;
   }
   D = d;
   postById = new Map(D.posts.map(p => [p.id, p]));
   document.getElementById("synced").textContent = "Updated " + when(D.built);
   route();
+  return true;
 }
 
 syncBtn.addEventListener("click", () => startSync());
 addEventListener("hashchange", () => { route(); view.focus({ preventScroll: true }); });
-load();
+load().then(async () => {  // the page may have been reloaded in the middle of a sync
+  try { if ((await getJson("/api/status")).running) poll(); } catch { /* load() has already said so */ }
+});

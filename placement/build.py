@@ -118,6 +118,13 @@ def same_day(a: str, b: str) -> bool:
     return a == b or a.startswith(b + ".") or b.startswith(a + ".")
 
 
+def days_to_show(selected: set[str], scheduled: set[str]) -> list[str]:
+    """Days with results, plus scheduled days still waiting for them. Slots
+    1.1 and 1.2 are left out when the results were posted for Day 1 as a whole."""
+    waiting = {d for d in scheduled if not any(same_day(d, x) for x in selected)}
+    return sorted(selected | waiting, key=day_order)
+
+
 def build() -> dict:
     raw = sorted(load_raw().values(), key=lambda p: (p["date"], p["id"]))
     index = load_index()
@@ -313,7 +320,8 @@ def build() -> dict:
             "likely_any": sum(key in s["likely"] for s in out_students.values()),
         }
 
-    all_days = sorted({d["day"] for s in out_students.values() for d in s["selected"]}, key=day_order)
+    all_days = days_to_show({d["day"] for s in out_students.values() for d in s["selected"]},
+                            {d for c in out_companies.values() for d in c["days"]})
     days = [{"day": d,
              "selected": sorted(r for r, s in out_students.items() if any(x["day"] == d for x in s["selected"])),
              "first": sum(s["selected"][0]["day"] == d for s in out_students.values() if s["selected"]),

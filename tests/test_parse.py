@@ -1,6 +1,6 @@
 """Each test is a small copy of a layout that really occurs on the blog.
 Names and roll numbers are made up."""
-from placement.build import joint_jafs, likely, programme, same_day, schedule_of
+from placement.build import days_to_show, joint_jafs, likely, programme, same_day, schedule_of
 from placement.companies import keys_for
 from placement.parse import cpi_in, day_in, jobs_in, kind_of, lines_of, roster
 
@@ -68,6 +68,10 @@ def test_job_names():
 def test_days():
     assert [day_in(t) for t in ("Day 2.1 | Final Selections", "Floor Plan | Day 7", "3.1 Interim Selection Correction", "Kearney")] == ["2.1", "7", "3.1", ""]
     assert same_day("1", "1.2") and not same_day("1", "10") and not same_day("2.1", "2.2")
+
+
+def test_scheduled_days_show_before_their_results():
+    assert days_to_show({"1", "2.1"}, {"1.1", "1.2", "2.1", "10", "14"}) == ["1", "2.1", "10", "14"]
 
 
 def test_post_kinds():

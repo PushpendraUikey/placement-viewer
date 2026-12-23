@@ -132,7 +132,7 @@ function overview() {
   const firms = Object.values(D.companies);
   const last = D.posts[D.posts.length - 1];
 
-  const byDay = D.days.map(d => ({ label: d.day, value: d.first, tip: `Day ${d.day}: ${plural(d.first, "student")}` }));
+  const byDay = D.days.filter(d => d.selected.length).map(d => ({ label: d.day, value: d.first, tip: `Day ${d.day}: ${plural(d.first, "student")}` }));
   const progs = ["B.Tech / DD", "Master's", "M.Sc", "PhD"].map(p => {
     const g = intv.filter(([, s]) => s.programme === p);
     return { p, n: g.length, y: g.filter(([, s]) => isSel(s)).length };
@@ -268,7 +268,7 @@ function companies(params) {
   const draw = () => {
     const q = (params.get("q") || "").toLowerCase(), d = params.get("day"), show = params.get("show");
     const rows = Object.entries(D.companies).filter(([, c]) =>
-      (!q || (c.name + " " + c.variants.join(" ")).toLowerCase().includes(q)) && (!d || c.days.includes(d)) &&
+      (!q || (c.name + " " + c.variants.join(" ")).toLowerCase().includes(q)) && (!d || c.days.some(x => x === d || x.startsWith(d + "."))) &&
       (!show || (show === "interview" ? c.interview + c.waitlist > 0 : c.jaf && !(c.interview + c.waitlist))));
     count.textContent = plural(rows.length, "company", "companies");
     const num = (t, k) => ({ t, num: true, cell: ([, c]) => c[k] ? fmt(c[k]) : "–", sort: ([, c]) => c[k] });
@@ -280,7 +280,8 @@ function companies(params) {
       num("Test list", "test"), num("GD list", "gd"), num("Interview shortlist", "interview"), num("Interview waitlist", "waitlist"), num("Posts", "posts"),
     ], rows, 6));
   };
-  const days = [...new Set(Object.values(D.companies).flatMap(c => c.days))].sort((a, b) => dayKey(a) - dayKey(b));
+  // "1" as well as "1.1" and "1.2", so a whole day can be picked
+  const days = [...new Set(Object.values(D.companies).flatMap(c => c.days.flatMap(d => [d.split(".")[0], d])))].sort((a, b) => dayKey(a) - dayKey(b));
   const bar = filterBar(params, [
     { key: "q", label: "Company", hint: "Name" },
     { key: "day", label: "Interview day", options: [["", "Any day"], ...days.map(d => [d, "Day " + d])] },
@@ -326,12 +327,14 @@ function days(which) {
   const d = D.days.find(x => x.day === which) || D.days[0];
   if (!d) return [h("h1", {}, "Days"), h("p", {}, "No selection lists have been posted yet.")];
   return [h("h1", {}, `Day ${d.day}`),
-    h("p", { class: "muted" }, `${plural(d.selected.length, "student")} on the Day ${d.day} selection lists, including later extensions.`),
+    h("p", { class: "muted" }, d.selected.length
+      ? `${plural(d.selected.length, "student")} on the Day ${d.day} selection lists, including later extensions.`
+      : `No Day ${d.day} selection list has been posted yet.`),
     h("div", { class: "daypick" }, D.days.map(x => h("a", { href: "#/days/" + x.day, "aria-current": x === d ? "page" : null }, "Day " + x.day))),
     h("section", { class: "panel" }, h("h2", {}, `Companies interviewing: ${d.companies.length || "not posted"}`),
       d.companies.length ? h("p", { style: { color: "var(--ink)", maxWidth: "none" } }, joinNodes(d.companies.map(companyLink), " · "))
                          : h("p", {}, "The blog has no day list or floor plan for this day.")),
-    table(studentCols(), d.selected, 1)];
+    d.selected.length > 0 && table(studentCols(), d.selected, 1)];
 }
 
 function postList(list) {

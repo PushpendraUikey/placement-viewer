@@ -53,12 +53,20 @@ def login(timeout_s: int = 600) -> None:
     raise LoginRequired("Timed out waiting for login.")
 
 
+def write_private(path: Path, text: str) -> None:
+    """Replace a file in one step, readable by you only. A crash part-way
+    leaves the old file as it was."""
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def save_cookies(cookies: list[dict]) -> None:
     keep = [{k: c[k] for k in ("name", "value", "domain", "path")}
             for c in cookies if c["domain"].lstrip(".").endswith("iitb.ac.in")]
-    fd = os.open(SESSION_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(keep, f)
+    write_private(SESSION_FILE, json.dumps(keep))
 
 
 def http_session() -> requests.Session:

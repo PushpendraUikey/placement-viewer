@@ -87,7 +87,8 @@ function table(cols, rows, start) {
       return down ? -c : c;
     });
     head.replaceChildren(...cols.map((c, i) => h("th", { class: c.num && "num", "aria-sort": i === by ? (down ? "descending" : "ascending") : null },
-      c.sort ? h("button", { type: "button", onclick: () => { down = i === by ? !down : !!c.num; by = i; draw(); } },
+      c.sort ? h("button", { type: "button", onclick: () => { down = i === by ? !down : !!c.num; by = i; draw();
+        head.children[i].firstChild.focus(); } },  // the buttons were redrawn
         c.t + (i === by ? (down ? " ↓" : " ↑") : "")) : c.t)));
     body.replaceChildren(...list.slice(0, shown).map(r => h("tr", {}, cols.map(c => h("td", { class: c.num && "num" }, c.cell(r))))));
     foot.replaceChildren();
@@ -200,11 +201,16 @@ function lookup() {
   return h("div", { class: "lookup" }, h("label", { for: "find" }, "Look up a roll number or name"), input, hits);
 }
 
+/** The Students and Companies pages as last seen, filters included, for the back links. */
+const lastSeen = { students: "#/students", companies: "#/companies" };
+function remember(page) { if (page in lastSeen) lastSeen[page] = location.hash; }
+
 /** Filter bar whose state lives in the address, so a view can be bookmarked. */
 function filterBar(params, defs, onchange) {
   return h("div", { class: "filters" }, defs.map(f => {
     const set = e => { e.target.value ? params.set(f.key, e.target.value) : params.delete(f.key);
-      history.replaceState(null, "", location.hash.split("?")[0] + (params.size ? "?" + params : "")); onchange(); };
+      history.replaceState(null, "", location.hash.split("?")[0] + (params.size ? "?" + params : ""));
+      remember(location.hash.split(/[/?]/)[1]); onchange(); };
     const el = f.options ? h("select", { onchange: set }, f.options.map(([v, t]) => h("option", { value: v, selected: (params.get(f.key) || "") === v }, t)))
                          : h("input", { type: "search", placeholder: f.hint, value: params.get(f.key) || "", oninput: set });
     return h("label", {}, f.label, el);
@@ -253,7 +259,7 @@ function student(roll) {
     { t: "Source", cell: e => postLink(e.post) }];
   const nc = l => new Set(l.map(e => e.company)).size;
   return [
-    h("p", {}, h("a", { href: "#/students" }, "← Students")),
+    h("p", {}, h("a", { href: lastSeen.students }, "← Students")),
     h("h1", {}, s.name || "(name not given)"),
     h("p", { class: "muted" }, h("span", { class: "roll" }, roll), ` · ${s.programme}, joined ${s.year}`),
     h("section", { class: "panel" },
@@ -311,7 +317,7 @@ function company(key) {
   const fact = (t, v) => h("div", {}, h("dt", {}, t), h("dd", {}, v));
   const names = l => h("ul", { class: "namelist" }, l.map(r => h("li", {}, h("span", { class: "roll" }, r), " ", studentLink(r))));
   return [
-    h("p", {}, h("a", { href: "#/companies" }, "← Companies")),
+    h("p", {}, h("a", { href: lastSeen.companies }, "← Companies")),
     h("h1", {}, c.name),
     c.variants.length > 1 && h("p", { class: "muted small" }, "Also written as: " + c.variants.filter(v => v !== c.name).join("; ")),
     h("dl", { class: "facts" }, fact("Interview day", c.days.map(d => "Day " + d).join(", ") || (c.likely_any ? "Not posted, estimated" : "Not posted")), fact("JAF opened", day(c.jaf)),
@@ -346,19 +352,20 @@ function days(which) {
 }
 
 function postList(list) {
-  let shown = 40;
+  let drawn = 0;
   const box = h("div"), more = h("div", { class: "more" });
-  const draw = () => {
-    box.replaceChildren(...list.slice(0, shown).map(p => {
+  const draw = shown => {  // only adds, so posts already open stay open
+    box.append(...list.slice(drawn, shown).map(p => {
       const d = h("details", { class: "post", ontoggle: () => {
         if (d.open && d.children.length === 1) d.append(h("div", { class: "body" }, p.text || "(no text)", "\n\n", postLink(p.id)));
       } }, h("summary", {}, h("time", {}, when(p.date)), h("b", {}, p.title || "(untitled)"), h("span", { class: "chip" }, KIND[p.kind])));
       return d;
     }));
-    more.replaceChildren(...(list.length > shown ? [h("button", { type: "button", onclick: () => { shown += 100; draw(); } }, "Show more"),
+    drawn = shown;
+    more.replaceChildren(...(list.length > shown ? [h("button", { type: "button", onclick: () => draw(shown + 100) }, "Show more"),
       h("span", { class: "muted small" }, `Showing ${shown} of ${fmt(list.length)}`)] : []));
   };
-  draw();
+  draw(40);
   return h("div", {}, box, more);
 }
 
@@ -400,6 +407,7 @@ function route() {
   const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
   const [page, arg] = path.split("/").map(decodeURIComponent);
   const params = new URLSearchParams(query || "");
+  remember(page);
   const pages = { "": overview, students, companies, posts, notes, days: () => days(arg), student: () => student((arg || "").toUpperCase()), company: () => company(arg) };
   view.replaceChildren(...(pages[page] || overview)(params).flat(Infinity).filter(Boolean));
   const tab = { student: "students", company: "companies" }[page] || page;

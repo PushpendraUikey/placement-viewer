@@ -44,6 +44,14 @@ def test_roll_number_formats():
     assert [r for r, _, _ in read(html)] == ["214109996", "21D079995", "22D9994"]
 
 
+def test_shortlist_and_waitlist_side_by_side():
+    assert read(table(["Shortlist", "Waitlist"], ["23B9991", "23B9992"])) == [("23B9991", "", "shortlist"), ("23B9992", "", "waitlist")]
+
+
+def test_later_intakes_are_roll_numbers():
+    assert [r for r, _, _ in read(table(["Roll", "Name"], ["27M9991", "Asha Rao"], ["28D079995", "Ben Roy"]))] == ["27M9991", "28D079995"]
+
+
 def test_damaged_roll_is_kept_for_matching_by_name():
     e = roster(lines_of(table(["Name", "Roll Number"], ["Asha Rao", "2.04E+08"])), "selected", "")[0]
     assert (e.roll, e.name, e.raw) == ("", "Asha Rao", "2.04E+08")

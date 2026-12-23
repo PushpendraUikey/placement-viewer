@@ -155,8 +155,16 @@ def build() -> dict:
         if kind == "selection":
             entries = roster(rows, "selected", "")
             if re.search(r"should not be considered|disregard", text, re.I):
-                retracted += [(p, m.group().upper()) for m in ROLL_RE.finditer(text)]
+                if re.search(r"\b(instead|replace|rather)", text, re.I):  # which roll is the wrong one?
+                    issues.append({"post": pid, "kind": "unclear correction", "text":
+                                   "This correction names a replacement, so nobody was removed or added. Read the post."})
+                else:
+                    retracted += [(p, m.group().upper()) for m in ROLL_RE.finditer(text)]
                 continue
+            if not entries:
+                issues.append({"post": pid, "kind": "empty selection", "text":
+                               "No roll numbers could be read from this selection post" +
+                               (", which links to a file." if tokens_in(p["content"]) else ".")})
             # "Correction | Day 6": same people as an earlier list filed under the wrong day
             if "correction" in title.lower():
                 mine = {e.roll for e in entries}

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from bs4 import BeautifulSoup
 
 # 23B9991 | 22D9994 | 21D079995 | 214109996 (older all-digit rolls)
-ROLL = r"(?:(?:1[4-9]|2[0-6])[A-Z]\d{4}|(?:1[4-9]|2[0-6])[A-Z]\d{6}|(?:1[4-9]|2[0-6])[0-9]\d{6})"
+ROLL = r"(?:(?:1[4-9]|2\d)[A-Z]\d{4}|(?:1[4-9]|2\d)[A-Z]\d{6}|(?:1[4-9]|2[0-6])[0-9]\d{6})"
 ROLL_RE = re.compile(rf"(?<![A-Z0-9]){ROLL}(?![A-Z0-9])", re.I)
 # A cell that was meant to be a roll number but is damaged: "2.04E+08", "23B99911"
 BROKEN_ROLL_RE = re.compile(r"^\s*(\d\.\d+E\+\d+|\d{2}\s?[A-Z]\s?\d{3,7}[A-Z]?|\d{7,8})\s*$", re.I)
@@ -134,6 +134,8 @@ HEADER_WORDS = re.compile(r"^(roll|name|s\.?\s*no|sr|student|candidate|full name
 
 def is_header(cells: list[str]) -> bool:
     filled = [c for c in cells if c]
+    if {"shortlist", "waitlist"} <= {status_in(c) for c in filled if len(c) < 40}:
+        return True  # the two lists side by side
     return bool(filled) and sum(bool(HEADER_WORDS.match(c)) for c in filled) >= max(1, len(filled) / 2) \
         and not any(ROLL_RE.search(c) for c in filled)
 

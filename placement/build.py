@@ -306,7 +306,7 @@ def build() -> dict:
             for e in s["events"]:
                 if e["company"] == key:
                     sets[e["stage"], e["status"]].add(roll)
-        short = sets["interview", "shortlist"]
+        short, wait = sets["interview", "shortlist"], sets["interview", "waitlist"]
         c = comp[key]
         out_companies[key] = {
             "name": DISPLAY.get(key) or (display_name(names[key]) if names[key] else key.title()),
@@ -315,7 +315,8 @@ def build() -> dict:
             "cpi": c["cpi"], "jaf": c["jaf"], "deadline": c["deadline"],
             "posts": len(cps), "first": cps[0]["date"] if cps else "", "last": cps[-1]["date"] if cps else "",
             "test": len(sets["test", "shortlist"]), "gd": len(sets["gd", "shortlist"]),
-            "interview": len(short), "waitlist": len(sets["interview", "waitlist"] - short),
+            "interview": len(short), "waitlist": len(wait),
+            "both": len(short & wait),  # e.g. shortlisted for one role, waitlisted for another
             "likely_only": sum(s["likely"] == [key] for s in out_students.values()),
             "likely_any": sum(key in s["likely"] for s in out_students.values()),
         }

@@ -31,6 +31,7 @@ const KIND = { selection: "Selections", shortlist: "Shortlists", jaf: "JAF opene
 
 const dayKey = d => d.split(".").reduce((a, x, i) => a + Number(x) / (i ? 10 : 1), 0);
 const cname = k => D.companies[k] ? D.companies[k].name : k;
+const alsoShort = c => c.both ? ` (${fmt(c.both)} also shortlisted)` : "";
 const companyLink = k => h("a", { href: "#/company/" + encodeURIComponent(k) }, cname(k));
 const studentLink = r => h("a", { href: "#/student/" + r }, D.students[r].name || "(name not given)");
 const postLink = id => {
@@ -174,7 +175,7 @@ function overview() {
       panel("Longest interview shortlists", "Students shortlisted for interview, waitlists not included.",
         h("div", {}, top.map(([k, c]) => hover(h("a", { class: "hbar", href: "#/company/" + encodeURIComponent(k) }, h("span", {}, c.name),
           h("div", { class: "track" }, h("i", { style: { width: c.interview / tmax * 86 + "%" } }), h("em", {}, String(c.interview)))),
-          `${c.name}: ${c.interview} shortlisted, ${c.waitlist} more waitlisted`))),
+          `${c.name}: ${c.interview} shortlisted, ${c.waitlist} waitlisted${alsoShort(c)}`))),
         ["Company", "Shortlisted", "Waitlisted"], top.map(([, c]) => [c.name, c.interview, c.waitlist]))),
   ];
 }
@@ -288,7 +289,7 @@ function companies(params) {
     { key: "show", label: "Show", options: [["", "All"], ["interview", "With an interview list"], ["none", "JAF opened, no interview list"]] }], draw);
   draw();
   return [h("h1", {}, "Companies"),
-    h("p", { class: "muted" }, "Counts are the students named on each company’s lists. The blog says who was invited to interview, not how many interviews took place."), bar, count, out];
+    h("p", { class: "muted" }, "Counts are the students named on each company’s lists. The blog says who was invited to interview, not how many interviews took place. A student can be on both the shortlist and the waitlist, for example for different roles."), bar, count, out];
 }
 
 function company(key) {
@@ -309,7 +310,7 @@ function company(key) {
     h("h1", {}, c.name),
     c.variants.length > 1 && h("p", { class: "muted small" }, "Also written as: " + c.variants.filter(v => v !== c.name).join("; ")),
     h("dl", { class: "facts" }, fact("Interview day", c.days.map(d => "Day " + d).join(", ") || "Not posted"), fact("JAF opened", day(c.jaf)),
-      fact("CPI cutoff", c.cpi || "Not mentioned"), fact("Interview shortlist", fmt(c.interview)), fact("Interview waitlist", fmt(c.waitlist)), fact("Test list", fmt(c.test))),
+      fact("CPI cutoff", c.cpi || "Not mentioned"), fact("Interview shortlist", fmt(c.interview)), fact("Interview waitlist", fmt(c.waitlist) + alsoShort(c)), fact("Test list", fmt(c.test))),
     c.jobs.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Roles"), h("ul", {}, c.jobs.map(j => h("li", {}, (j.code ? `Job ${j.code}: ` : "") + j.role)))),
     sole.length + some.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Who may have been selected here"),
       h("p", {}, "Worked out, not stated by the blog: students selected for a day this company interviewed, who were on its interview list."),

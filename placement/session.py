@@ -9,6 +9,7 @@ import json
 import os
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
@@ -71,11 +72,17 @@ def http_session() -> requests.Session:
 
 
 def get(s: requests.Session, url: str, **kw) -> requests.Response:
-    """GET that turns 'bounced to the SSO page' into LoginRequired."""
-    r = s.get(url, timeout=30, **kw)
-    if "sso.iitb.ac.in" in r.url or r.status_code == 401:
-        raise LoginRequired("Session expired; log in again.")
-    return r
+    """GET that turns 'bounced to a login page' into LoginRequired.
+
+    When only the site's own session has expired, the SSO renews it silently but
+    then lands on the home page instead of `url`. Asking once more gets the page."""
+    for _ in range(2):
+        r = s.get(url, timeout=30, **kw)
+        if "sso.iitb.ac.in" in r.url or r.status_code == 401:
+            break
+        if urlsplit(r.url).path == urlsplit(url).path:
+            return r
+    raise LoginRequired("Session expired; log in again.")
 
 
 if __name__ == "__main__":

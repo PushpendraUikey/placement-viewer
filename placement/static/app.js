@@ -259,7 +259,7 @@ function student(roll) {
     h("section", { class: "panel" },
       h("p", { class: "verdict", style: { color: "var(--ink)" } }, statusChip(s)),
       isSel(s) ? [
-        s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the Day ${x.day} selections on ${when(x.date)}. `, postLink(x.post))),
+        s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the Day ${x.day} ${x.final ? "final" : "interim"} selections on ${when(x.date)}. `, postLink(x.post))),
         h("p", {}, "Company: ", likelyCell(s), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.",
           s.likely.some(dayIsGuess) && " “Estimated day” means the blog never gave that company’s interview day, so it was guessed from when its lists were posted, give or take a day.")]
         : h("p", {}, "No selection list on the blog names this student so far.")),

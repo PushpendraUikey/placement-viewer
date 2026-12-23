@@ -22,3 +22,12 @@ def test_waitlist_count_is_everyone_named_on_the_waitlist(monkeypatch, tmp_path)
                    ("Example Labs | Interview Waitlist", "<p>Job Code 2: Engineer</p>" + table(asha, ben)))
     [c] = d["companies"].values()
     assert (c["interview"], c["waitlist"], c["both"]) == (1, 2, 1)
+
+
+def test_final_lists_are_preferred_and_days_are_in_order(monkeypatch, tmp_path):
+    asha = ("23B9991", "Asha Rao")
+    d = build_from(monkeypatch, tmp_path,
+                   ("Day 2.1 Interim Selections", table(asha)), ("Day 1 Interim Selections", table(asha)),
+                   ("Day 2.1 Final Selections", table(asha)))
+    assert [(x["day"], x["post"], x["final"]) for x in d["students"]["23B9991"]["selected"]] == [("1", 2, False), ("2.1", 3, True)]
+    assert [(x["day"], x["first"]) for x in d["days"]] == [("1", 1), ("2.1", 0)]

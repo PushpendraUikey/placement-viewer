@@ -260,8 +260,15 @@ def build() -> dict:
             if not roll or (roll in dead and s["post"]["date"] < dead[roll]["date"]):
                 continue
             sel = students[roll]["selected"]
-            if not any(x["day"] == s["day"] for x in sel):
-                sel.append({"day": s["day"], "post": s["post"]["id"], "date": s["post"]["date"]})
+            entry = {"day": s["day"], "post": s["post"]["id"], "date": s["post"]["date"], "final": s["final"]}
+            i = next((i for i, x in enumerate(sel) if x["day"] == s["day"]), None)
+            if i is None:
+                sel.append(entry)
+            elif entry["final"] and not sel[i]["final"]:  # a final list is better evidence than an interim one
+                sel[i] = entry
+
+    for s in students.values():  # a Day 2 result can be posted before a Day 1 one
+        s["selected"].sort(key=lambda x: day_order(x["day"]))
 
     seen = set()
     for p, e, _ in events:

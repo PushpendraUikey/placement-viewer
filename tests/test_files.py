@@ -3,6 +3,7 @@ import os
 from types import SimpleNamespace
 
 import pytest
+from urllib3.exceptions import ReadTimeoutError
 
 from placement import build, files
 
@@ -50,6 +51,13 @@ def test_a_dead_link_counts_as_new_only_once(share):
     share.ok, share.status_code = False, 404
     assert sync() == (0, 1, 1)
     assert sync() == (0, 1, 0)
+
+
+def test_a_cut_off_download_does_not_stop_the_sync(share):
+    def cut(*a, **kw):
+        raise ReadTimeoutError(None, None, "cut off")
+    share.raw.read = cut
+    assert sync() == (0, 1, 1)
 
 
 def test_remembered_rows_are_repaired(share, tmp_path):

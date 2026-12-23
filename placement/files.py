@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import requests
+from urllib3.exceptions import HTTPError
 
 from .session import DATA, USER_AGENT, write_private
 
@@ -73,7 +74,7 @@ def sync_files(posts: list[dict], delay: float = 0.4, log=print) -> dict:
                     entry["status"] = "ok"
             else:
                 entry["status"] = "not a file" if r.ok else f"HTTP {r.status_code}"
-        except requests.RequestException as e:
+        except (requests.RequestException, HTTPError) as e:  # HTTPError: cut off part-way through
             entry["status"] = type(e).__name__
         if entry["status"] == "ok":
             ok += 1

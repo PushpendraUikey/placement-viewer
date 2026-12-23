@@ -413,6 +413,8 @@ function route() {
   const tab = { student: "students", company: "companies" }[page] || page;
   for (const a of document.querySelectorAll("#nav a"))
     a.getAttribute("href") === "#/" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  const tabs = document.getElementById("nav"), on = tabs.querySelector("[aria-current]");
+  if (on) tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 40;  // on a phone the tabs scroll sideways
   document.title = (view.querySelector("h1")?.textContent || "") + " – Placement viewer";
   scrollTo(0, 0);
 }

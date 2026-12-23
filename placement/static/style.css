@@ -112,4 +112,12 @@ details.post summary { padding: 10px 14px; cursor: pointer; display: flex; gap: 
 details.post summary time { color: var(--ink-2); font-size: 13px; min-width: 104px; }
 details.post summary b { flex: 1; font-weight: 500; min-width: 200px; }
 details.post .body { padding: 0 14px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-@media (max-width: 640px) { .hbar { grid-template-columns: 110px 1fr; } .cols .c em { font-size: 10px; } .axis span { font-size: 10px; } }
+@media (max-width: 640px) {
+  /* title and Sync on one row, tabs on a second one that scrolls sideways */
+  .bar { padding: 8px 14px; gap: 6px 12px; justify-content: space-between; }
+  nav { order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  nav a { white-space: nowrap; }
+  .sync { font-size: 12px; }
+  .sync button { padding: 4px 10px; }
+  main { padding: 20px 14px 60px; }
+  .hbar { grid-template-columns: 110px 1fr; } .cols .c em { font-size: 10px; } .axis span { font-size: 10px; } }

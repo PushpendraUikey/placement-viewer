@@ -6,6 +6,7 @@ public share. Each is downloaded once into data/files/<share-token>.<ext>.
 import json
 import re
 import time
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -91,14 +92,14 @@ def read_rows(token: str, entry: dict) -> list[list[str]] | None:
     path = path_of(token, entry)
     if entry["ext"] in ("xlsx", "xlsm"):
         import openpyxl
-        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
         rows = []
-        for ws in wb.worksheets:
-            rows.append([f"[sheet] {ws.title}"])
-            for row in ws.iter_rows(values_only=True):
-                cells = [cell_text(c) for c in row]
-                if any(cells):
-                    rows.append(cells)
+        with closing(openpyxl.load_workbook(path, read_only=True, data_only=True)) as wb:
+            for ws in wb.worksheets:
+                rows.append([f"[sheet] {ws.title}"])
+                for row in ws.iter_rows(values_only=True):
+                    cells = [cell_text(c) for c in row]
+                    if any(cells):
+                        rows.append(cells)
         return rows
     if entry["ext"] == "pdf":
         import pdfplumber
@@ -110,6 +111,7 @@ def read_rows(token: str, entry: dict) -> list[list[str]] | None:
                     rows += [[(c or "").replace("\n", " ").strip() for c in row] for row in table]
                 if not tables:
                     rows += [[line] for line in (page.extract_text() or "").split("\n")]
+                page.close()  # frees the page; long PDFs otherwise pile up in memory
         return rows
     if entry["ext"] == "csv":
         import csv

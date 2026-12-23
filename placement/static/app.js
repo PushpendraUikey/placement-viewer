@@ -191,7 +191,7 @@ function lookup() {
   function draw() {
     const q = input.value.trim().toLowerCase();
     hits.hidden = q.length < 2;
-    if (hits.hidden) return;
+    if (hits.hidden) return hits.replaceChildren();  // or Enter would open an old result
     const found = Object.entries(D.students).filter(([r, s]) => r.toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)).slice(0, 8);
     hits.replaceChildren(...(found.length ? found.map(([r, s]) => h("a", { href: "#/student/" + r },
       h("span", {}, h("span", { class: "roll" }, r), "  ", s.name), statusChip(s)))

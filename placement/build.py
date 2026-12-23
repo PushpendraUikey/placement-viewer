@@ -128,9 +128,10 @@ def days_to_show(selected: set[str], scheduled: set[str]) -> list[str]:
     return sorted(selected | waiting, key=day_order)
 
 
-def build() -> dict:
-    raw = sorted(load_raw().values(), key=lambda p: (p["date"], p["id"]))
-    index = load_index()
+def build(raw: dict | None = None, index: dict | None = None, save: bool = True) -> dict:
+    """The dataset for the saved posts and files, or for the ones given."""
+    raw = sorted((load_raw() if raw is None else raw).values(), key=lambda p: (p["date"], p["id"]))
+    index = load_index() if index is None else index
     parsed = {p["id"]: title_and_rows(p) for p in raw}
     companies_of, names = resolve_companies({i: t for i, (t, _) in parsed.items()})
     issues, posts = [], []
@@ -356,7 +357,8 @@ def build() -> dict:
                                  key=lambda k: out_companies[k]["name"].lower())} for d in all_days]
     data = {"built": datetime.now().isoformat(timespec="seconds"), "posts": posts,
             "companies": out_companies, "students": out_students, "days": days, "issues": issues}
-    write_private(DERIVED, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    if save:
+        write_private(DERIVED, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     return data
 
 

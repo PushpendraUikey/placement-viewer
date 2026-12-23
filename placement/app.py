@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
-from . import build, fetch, files, session
+from . import build, changes, fetch, files, session
 
 PORT = 5050
 STATIC = Path(__file__).resolve().parent / "static"
@@ -56,6 +56,13 @@ def data():
     return Response(build.DERIVED.read_bytes(), mimetype="application/json")
 
 
+@app.get("/api/changes")
+def last_changes():
+    if not changes.CHANGES.exists():
+        return jsonify(empty=True)
+    return Response(changes.CHANGES.read_bytes(), mimetype="application/json")
+
+
 @app.get("/api/status")
 def status():
     return jsonify(job)
@@ -68,12 +75,14 @@ def run_sync(with_login: bool, full: bool):
         if with_login:
             step("Waiting for you to sign in, in the window that opened…")
             session.login()
+        old_posts, old_files = fetch.load_raw(), files.load_index()
         step("Downloading posts…")
         result = fetch.sync(full=full, log=lambda m: step(f"Downloading posts: {m}"))
         step("Downloading linked lists…")
         result["files"] = files.sync_files(list(fetch.load_raw().values()))
         step("Working out the statistics…")
-        build.build()
+        data = build.build()
+        result["changed"] = bool(old_posts) and changes.save(build.build(old_posts, old_files, save=False), data)
         job["result"] = result
     except session.LoginRequired as e:
         job.update(need_login=True, error=str(e))

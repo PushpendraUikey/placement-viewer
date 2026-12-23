@@ -302,6 +302,7 @@ def build() -> dict:
                     n = datetime.fromisoformat(p["date"]).day
                     guessed[c] |= {str(d) for d in (n - 1, n, n + 1) if d > 0}
 
+    interview_days = {**guessed, **schedule}
     out_students = {}
     for roll, s in students.items():
         interviews = [e for e in s["events"] if e["stage"] == "interview"]
@@ -310,20 +311,27 @@ def build() -> dict:
             "programme": programme(roll), "year": "20" + roll[:2],
             "events": s["events"], "selected": s["selected"],
             "stage": max((e["stage"] for e in s["events"]), key=STAGES.index, default=""),
-            "likely": likely(s["selected"], interviews, {**guessed, **schedule}),
+            "likely": likely(s["selected"], interviews, interview_days),
         }
+
+    posts_of, sets_of = defaultdict(list), defaultdict(lambda: defaultdict(set))
+    only, possible = Counter(), Counter()
+    for p in posts:
+        for k in dict.fromkeys(p["companies"]):
+            posts_of[k].append(p)
+    for roll, s in out_students.items():
+        for e in s["events"]:
+            sets_of[e["company"]][e["stage"], e["status"]].add(roll)
+        possible.update(s["likely"])
+        if len(s["likely"]) == 1:
+            only.update(s["likely"])
 
     out_companies = {}
     for key in set(names) | {c for cs in companies_of.values() for c in cs}:
-        cps = [p for p in posts if key in p["companies"]]
+        cps, sets = posts_of[key], sets_of[key]
         days = sorted(schedule.get(key, ()), key=day_order)
         if not cps and not days:
             continue
-        sets = defaultdict(set)
-        for roll, s in out_students.items():
-            for e in s["events"]:
-                if e["company"] == key:
-                    sets[e["stage"], e["status"]].add(roll)
         short, wait = sets["interview", "shortlist"], sets["interview", "waitlist"]
         c = comp[key]
         out_companies[key] = {
@@ -335,8 +343,8 @@ def build() -> dict:
             "test": len(sets["test", "shortlist"]), "gd": len(sets["gd", "shortlist"]),
             "interview": len(short), "waitlist": len(wait),
             "both": len(short & wait),  # e.g. shortlisted for one role, waitlisted for another
-            "likely_only": sum(s["likely"] == [key] for s in out_students.values()),
-            "likely_any": sum(key in s["likely"] for s in out_students.values()),
+            "likely_only": only[key],
+            "likely_any": possible[key],
         }
 
     all_days = days_to_show({d["day"] for s in out_students.values() for d in s["selected"]},

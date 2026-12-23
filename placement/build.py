@@ -278,6 +278,8 @@ def build(raw: dict | None = None, index: dict | None = None, save: bool = True)
 
     for s in students.values():  # a Day 2 result can be posted before a Day 1 one
         s["selected"].sort(key=lambda x: day_order(x["day"]))
+        if any(x["day"] for x in s["selected"]):  # a list without a day adds nothing to one with a day
+            s["selected"] = [x for x in s["selected"] if x["day"]]
 
     seen = set()
     for p, e, _ in events:

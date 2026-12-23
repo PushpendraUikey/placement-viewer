@@ -30,6 +30,7 @@ def diff(old: dict, new: dict) -> dict:
     a, b = ({p["id"]: p for p in d["posts"]} for d in (old, new))
     la, lb = list_members(old), list_members(new)
     sa, sb = selections(old), selections(new)
+    still = {r for r, _ in sb}
     lists = []
     for key in sorted(la.keys() | lb.keys()):
         before, after = la.get(key, set()), lb.get(key, set())
@@ -44,7 +45,7 @@ def diff(old: dict, new: dict) -> dict:
         "posts_edited": [i for i in b if i in a and (a[i]["title"], a[i]["text"]) != (b[i]["title"], b[i]["text"])],
         "posts_removed": [{"title": p["title"], "date": p["date"]} for i, p in a.items() if i not in b],
         "selected": [{"roll": r, "day": d} for r, d in sorted(sb - sa)],
-        "unselected": [{"roll": r, "day": d} for r, d in sorted(sa - sb)],
+        "unselected": [{"roll": r, "day": d} for r, d in sorted(sa - sb) if r not in still],
         "companies_new": [k for k in new["companies"] if k not in old["companies"]],
         "lists": lists, "facts": facts}
 

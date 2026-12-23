@@ -45,3 +45,10 @@ def test_a_correction_that_names_a_replacement_is_left_to_the_reader(monkeypatch
 def test_a_selection_post_without_readable_rolls_is_reported(monkeypatch, tmp_path):
     d = build_from(monkeypatch, tmp_path, ("Day 1 Interim Selections", "<p>See the attached list.</p>"))
     assert [i["kind"] for i in d["issues"]] == ["empty selection"]
+
+
+def test_a_selection_list_without_a_day_counts_only_for_new_people(monkeypatch, tmp_path):
+    asha, ben = ("23B9991", "Asha Rao"), ("23B9992", "Ben Roy")
+    d = build_from(monkeypatch, tmp_path, ("Extended Interim Selections", table(asha, ben)), ("Day 14 Interim Selections", table(asha)))
+    assert [[x["day"] for x in s["selected"]] for s in d["students"].values()] == [["14"], [""]]
+    assert [(x["day"], len(x["selected"])) for x in d["days"]] == [("14", 1), ("", 1)]

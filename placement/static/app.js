@@ -53,12 +53,12 @@ const dayIsGuess = k => !D.companies[k].days.length;
 const guessMark = k => dayIsGuess(k) && h("span", { class: "muted" }, " (estimated day)");
 
 /** The inferred employer, always worded as an inference. */
-function likelyCell(s) {
+function likelyCell(s, all = false) {
   if (!isSel(s)) return "–";
   if (!s.likely.length) return h("span", { class: "muted" }, "Cannot tell");
-  const shown = s.likely.slice(0, 3);
+  const shown = all ? s.likely : s.likely.slice(0, 3);
   return h("span", {}, s.likely.length === 1 ? "Only match: " : "One of ", joinNodes(shown.map(k => h("span", {}, companyLink(k), guessMark(k)))),
-    s.likely.length > 3 ? ` and ${s.likely.length - 3} more` : "");
+    s.likely.length > shown.length ? ` and ${s.likely.length - shown.length} more` : "");
 }
 
 function hover(el, text) {
@@ -167,7 +167,7 @@ function overview() {
     h("div", { class: "grid" },
       panel("Students selected, by placement day", "Each student is counted once, on the first day they were listed for.",
         columns(byDay, "Placement day (2.1 is Day 2, slot 1)"), ["Day", "Students"], byDay.map(x => [x.label, x.value])),
-      panel("More interview shortlists, more selections", "Share of students selected, by how many companies shortlisted them for interview.",
+      panel("Selection share by number of interview shortlists", "Share of students selected, by how many companies shortlisted them for interview.",
         columns(buckets.map(b => ({ label: b.label, value: b.pct, text: b.pct + "%", tip: `${b.label} shortlist(s): ${b.y} of ${b.n} students selected` })), "Companies that shortlisted the student"),
         ["Companies", "Students", "Selected", "Share"], buckets.map(b => [b.label, b.n, b.y, b.pct + "%"])),
       panel("Selected, by programme", "Students who were on at least one interview list. Programme is read from the roll number.",
@@ -231,7 +231,7 @@ function students(params) {
   const bar = filterBar(params, [
     { key: "q", label: "Roll number or name", hint: "23B9991 or a name" },
     { key: "status", label: "Status", options: [["", "All"], ["yes", "Selected"], ["no", "Not on a selection list"]] },
-    { key: "stage", label: "Was on a list for", options: [["", "Any stage"], ["interview", "Interview"], ["gd", "Group discussion"], ["test", "Test"]] },
+    { key: "stage", label: "Was on a list for", options: [["", "Any stage"], ["interview", "Interview"], ["gd", "Group discussion"], ["assignment", "Assignment"], ["test", "Test"], ["listed", "Stage not stated"]] },
     { key: "prog", label: "Programme", options: [["", "All"], ...["B.Tech / DD", "Master's", "M.Sc", "PhD"].map(x => [x, x])] },
     { key: "year", label: "Joined in", options: [["", "Any year"], ...years.map(y => [y, y])] }], draw);
   draw();
@@ -260,7 +260,7 @@ function student(roll) {
       h("p", { class: "verdict", style: { color: "var(--ink)" } }, statusChip(s)),
       isSel(s) ? [
         s.selected.map(x => h("p", { style: { fontSize: "15px", color: "var(--ink)" } }, `Listed in the Day ${x.day} ${x.final ? "final" : "interim"} selections on ${when(x.date)}. `, postLink(x.post))),
-        h("p", {}, "Company: ", likelyCell(s), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.",
+        h("p", {}, "Company: ", likelyCell(s, true), ". The blog does not name it. This is worked out from which companies interviewed that day and had this student on an interview list.",
           s.likely.some(dayIsGuess) && " “Estimated day” means the blog never gave that company’s interview day, so it was guessed from when its lists were posted, give or take a day.")]
         : h("p", {}, "No selection list on the blog names this student so far.")),
     h("h2", {}, `Interview lists: ${plural(nc(ints), "company", "companies")}`),
@@ -315,6 +315,7 @@ function company(key) {
     h("h1", {}, c.name),
     c.variants.length > 1 && h("p", { class: "muted small" }, "Also written as: " + c.variants.filter(v => v !== c.name).join("; ")),
     h("dl", { class: "facts" }, fact("Interview day", c.days.map(d => "Day " + d).join(", ") || (c.likely_any ? "Not posted, estimated" : "Not posted")), fact("JAF opened", day(c.jaf)),
+      fact("JAF deadline", c.deadline || "Not mentioned"),
       fact("CPI cutoff", c.cpi || "Not mentioned"), fact("Interview shortlist", fmt(c.interview)), fact("Interview waitlist", fmt(c.waitlist) + alsoShort(c)), fact("Test list", fmt(c.test))),
     c.jobs.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Roles"), h("ul", {}, c.jobs.map(j => h("li", {}, (j.code ? `Job ${j.code}: ` : "") + j.role)))),
     sole.length + some.length > 0 && h("section", { class: "panel" }, h("h2", {}, "Who may have been selected here"),

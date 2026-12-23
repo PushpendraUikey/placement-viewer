@@ -86,12 +86,18 @@ def run_sync(with_login: bool, full: bool):
 
 @app.post("/api/sync")
 def start_sync():
-    opts = request.get_json(silent=True) or {}
+    opts = request.get_json(silent=True)
+    if not isinstance(opts, dict) or not all(isinstance(opts.get(k, False), bool) for k in ("login", "full")):
+        return jsonify(error="Expected a JSON object; login and full must be true or false."), 400
     with lock:
         if job["running"]:
             return jsonify(job), 409
         job.update(running=True, step="Starting…", error="", need_login=False, result=None)
-    threading.Thread(target=run_sync, args=(bool(opts.get("login")), bool(opts.get("full"))), daemon=True).start()
+    try:
+        threading.Thread(target=run_sync, args=(opts.get("login", False), opts.get("full", False)), daemon=True).start()
+    except RuntimeError as e:  # the system refused a new thread; do not stay "running" for ever
+        job.update(running=False, step="", error=str(e))
+        return jsonify(job), 500
     return jsonify(job), 202
 
 

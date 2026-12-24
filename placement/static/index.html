@@ -3,24 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Placement viewer</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="top">
-  <div class="bar">
-    <a class="brand" href="#/">Placement viewer</a>
+<header class="top" id="top">
+  <div class="topbar">
+    <a class="brand" href="#/"><svg viewBox="0 0 24 22" aria-hidden="true"><rect x="0" y="12" width="6" height="10" rx="2"/><rect x="9" y="6" width="6" height="16" rx="2"/><rect x="18" y="0" width="6" height="22" rx="2"/></svg>Placement Viewer</a>
     <nav id="nav" aria-label="Pages">
       <a href="#/">Overview</a><a href="#/new">What’s new</a><a href="#/students">Students</a><a href="#/companies">Companies</a>
       <a href="#/days">Days</a><a href="#/posts">Posts</a><a href="#/notes">Data notes</a>
     </nav>
-    <div class="sync"><span id="synced"></span><button id="sync" type="button">Sync</button></div>
+    <div class="tools"><span id="synced" class="synced"></span></div>
   </div>
-  <p id="banner" class="banner" role="status" hidden></p>
 </header>
-<main id="view" tabindex="-1"><p class="muted">Loading…</p></main>
-<div id="tip" class="tip" hidden></div>
+<div id="banner" class="banner" role="status" hidden></div>
+<main id="view" tabindex="-1"><div class="loading" role="status"><span class="sr">Loading…</span><i></i><i></i><i></i></div></main>
+<footer id="foot" class="foot"></footer>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/static/ui.js" defer></script>
+<script src="/static/tables.js" defer></script>
+<script src="/static/charts.js" defer></script>
+<script src="/static/search.js" defer></script>
+<script src="/static/pages.js" defer></script>
+<script src="/static/people.js" defer></script>
 <script src="/static/app.js" defer></script>
 </body>
 </html>

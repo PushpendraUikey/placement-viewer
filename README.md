@@ -6,7 +6,7 @@ It runs on your own computer and is not meant to be hosted.
 
 ## What It Does
 
-- Looks up any roll number or name
+- Finds any roll number, name or company with `Ctrl K`
 - Shows who is on a selection list
 - Shows who is not on one yet
 - Lists every shortlist and waitlist for each student
@@ -37,6 +37,13 @@ placement/
   changes.py     compares the data before and after a sync
   app.py         local web server
   static/        web pages
+    ui.js        shared text, links, tooltips and page state
+    tables.js    sortable tables and filters
+    charts.js    charts
+    search.js    search window
+    pages.js     overview, what's new, days, posts, data notes
+    people.js    students and companies
+    app.js       page switching, loading and syncing
 tests/           focused tests
 data/            private, ignored by git
 ```
@@ -90,6 +97,8 @@ Run the tests:
 ```bash
 .venv/bin/python -m pytest
 ```
+
+The page tests need Google Chrome and are skipped without it.
 
 Download every post again, which also drops deleted posts:
 
